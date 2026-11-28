@@ -1,6 +1,6 @@
 module EvaluatorSpec (spec) where
 
-import Ast (Block (..), Expression (..), Identifier (..), Program, Statement (..))
+import Ast (BinOp (..), Block (..), Expression (..), Identifier (..), Program, Statement (..))
 import Builtin (globalEnvironment)
 import Data.Bifunctor (Bifunctor (bimap), first)
 import Data.HashMap.Strict (fromList)
@@ -141,6 +141,11 @@ testBoolObj = do
                     , ("\"a\" == \"b\"", False)
                     , ("\"a\" == \"ab\"", False)
                     , ("\"a\" != \"ab\"", True)
+                    , ("\"a\" < \"ab\"", True)
+                    , ("\"a\" < \"a\"", False)
+                    , ("\"b\" < \"a\"", False)
+                    , ("\"b\" > \"a\"", True)
+                    , ("\"b\" > \"b\"", False)
                     ]
                 (input, expected) = unzip rawInput
             t <- mapM testEval input
@@ -278,6 +283,9 @@ testErrorHandling = do
                     , ("[len(1)]", "argument to \"len\" not supported, got INTEGER")
                     , ("\"a\" == 1", "type mismatch: STRING == INTEGER")
                     , ("\"a\" == false", "type mismatch: STRING == BOOLEAN")
+                    , ("1 + false", "type mismatch: INTEGER + BOOLEAN")
+                    , ("true + false", "unknown operator: BOOLEAN + BOOLEAN")
+                    , ("\"a\" - \"b\"", "unknown operator: STRING - STRING")
                     ]
                 process = bimap testEval Left
                 (got, expected) = unzip . map process $ lst
@@ -315,7 +323,7 @@ testFun = do
             let input = "fn(x) { x + 2; };"
                 blk =
                     [ ExpressionStatement
-                        (AddExpr (IdentExpr (Identifier "x")) (IntegerExpr 2))
+                        (InfixExpr Add (IdentExpr (Identifier "x")) (IntegerExpr 2))
                     ]
                 eparams = [Identifier "x"]
                 ebody = Block blk

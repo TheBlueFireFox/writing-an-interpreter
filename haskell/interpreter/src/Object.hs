@@ -51,6 +51,21 @@ data Object
     | BuiObj BuildInFunction -- Fn
     deriving (Show, Eq)
 
+class ToObj a where
+    toObj :: a -> Object
+
+instance ToObj Bool where
+    toObj = BoolObj
+
+instance ToObj Int64 where
+    toObj = IntObj
+
+instance ToObj String where
+    toObj = StrObj
+
+instance ToObj Object where
+    toObj a = a
+
 data HashableObject
     = IntKey Int64
     | BoolKey Bool
