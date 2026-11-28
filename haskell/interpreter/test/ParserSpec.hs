@@ -200,14 +200,14 @@ testInfixExpression =
                 expected =
                     [ Right . Ast.Program $ [Ast.ExpressionStatement (x five five)]
                     | x <-
-                        [ Ast.AddExpr
-                        , Ast.MinExpr
-                        , Ast.MulExpr
-                        , Ast.DivExpr
-                        , Ast.GtExpr
-                        , Ast.LeExpr
-                        , Ast.EqExpr
-                        , Ast.NeqExpr
+                        [ Ast.InfixExpr Ast.Add
+                        , Ast.InfixExpr Ast.Subtract
+                        , Ast.InfixExpr Ast.Multiply
+                        , Ast.InfixExpr Ast.Divide
+                        , Ast.InfixExpr Ast.Greater
+                        , Ast.InfixExpr Ast.Less
+                        , Ast.InfixExpr Ast.Equals
+                        , Ast.InfixExpr Ast.NotEquals
                         ]
                     ]
                 gotten =
@@ -229,10 +229,10 @@ testInfixExpression =
                 expected =
                     [ Right . Ast.Program $ [Ast.ExpressionStatement x]
                     | x <-
-                        [ Ast.EqExpr (Ast.BooleanExpr True) (Ast.BooleanExpr True)
-                        , Ast.NeqExpr (Ast.BooleanExpr True) (Ast.BooleanExpr False)
-                        , Ast.NeqExpr (Ast.BooleanExpr False) (Ast.BooleanExpr True)
-                        , Ast.EqExpr (Ast.BooleanExpr False) (Ast.BooleanExpr False)
+                        [ Ast.InfixExpr Ast.Equals (Ast.BooleanExpr True) (Ast.BooleanExpr True)
+                        , Ast.InfixExpr Ast.NotEquals (Ast.BooleanExpr True) (Ast.BooleanExpr False)
+                        , Ast.InfixExpr Ast.NotEquals (Ast.BooleanExpr False) (Ast.BooleanExpr True)
+                        , Ast.InfixExpr Ast.Equals (Ast.BooleanExpr False) (Ast.BooleanExpr False)
                         ]
                     ]
                 gotten =
@@ -295,7 +295,7 @@ testIfExpression =
 
                     expected =
                         Right . Ast.Program $
-                            [ es $ Ast.IfExpr (Ast.LeExpr (ident "x") (ident "y")) (blk "x") Nothing
+                            [ es $ Ast.IfExpr (Ast.InfixExpr Ast.Less (ident "x") (ident "y")) (blk "x") Nothing
                             ]
 
                 parse input `shouldBe` expected
@@ -305,7 +305,7 @@ testIfExpression =
                     input = "if (x < y) { x } else { y }"
                     expected =
                         Right . Ast.Program $
-                            [ es $ Ast.IfExpr (Ast.LeExpr (ident "x") (ident "y")) (blk "x") (Just (blk "y"))
+                            [ es $ Ast.IfExpr (Ast.InfixExpr Ast.Less (ident "x") (ident "y")) (blk "x") (Just (blk "y"))
                             ]
 
                 parse input `shouldBe` expected
@@ -318,8 +318,8 @@ testArrayLitteralExpression =
                 input = "[1, 2 * 2, 3 + 3]"
                 es = Ast.ExpressionStatement
                 int = Ast.IntegerExpr
-                mul = Ast.MulExpr
-                add = Ast.AddExpr
+                mul = Ast.InfixExpr Ast.Multiply
+                add = Ast.InfixExpr Ast.Add
                 expected =
                     Right . Ast.Program $
                         [es $ Ast.ArrExpr [int 1, mul (int 2) (int 2), add (int 3) (int 3)]]
@@ -332,7 +332,7 @@ testArrayLitteralExpression =
                 es = Ast.ExpressionStatement
                 iden = Ast.IdentExpr . Ast.Identifier
                 int = Ast.IntegerExpr
-                add = Ast.AddExpr
+                add = Ast.InfixExpr Ast.Add
                 expected =
                     Right . Ast.Program $
                         [es $ Ast.IndExpr (iden "myArray") (add (int 1) (int 1))]
@@ -344,7 +344,7 @@ testArrayLitteralExpression =
                 es = Ast.ExpressionStatement
                 iden = Ast.IdentExpr . Ast.Identifier
                 int = Ast.IntegerExpr
-                add = Ast.AddExpr
+                add = Ast.InfixExpr Ast.Add
                 indx = Ast.IndExpr
                 arr = Ast.ArrExpr
                 expected =
@@ -421,7 +421,7 @@ testFunctionLitteralExpression =
                                     [ ident "x"
                                     , ident "y"
                                     ]
-                                    (blk (Ast.AddExpr (identExpr "x") (identExpr "y")))
+                                    (blk (Ast.InfixExpr Ast.Add (identExpr "x") (identExpr "y")))
                             ]
                 parse input `shouldBe` expected
 
@@ -441,8 +441,8 @@ testCallExpression =
                             Ast.CallExpr
                                 (ident "add")
                                 [ int 1
-                                , Ast.MulExpr (int 2) (int 3)
-                                , Ast.AddExpr (int 4) (int 5)
+                                , Ast.InfixExpr Ast.Multiply (int 2) (int 3)
+                                , Ast.InfixExpr Ast.Add (int 4) (int 5)
                                 ]
                         ]
 
@@ -482,9 +482,9 @@ testHashLiteralExpression =
                             $ Ast.HashExpr
                             $ map
                                 (first str)
-                                [ ("one", Ast.AddExpr (int 0) (int 1))
-                                , ("two", Ast.MinExpr (int 10) (int 8))
-                                , ("three", Ast.DivExpr (int 15) (int 5))
+                                [ ("one", Ast.InfixExpr Ast.Add (int 0) (int 1))
+                                , ("two", Ast.InfixExpr Ast.Subtract (int 10) (int 8))
+                                , ("three", Ast.InfixExpr Ast.Divide (int 15) (int 5))
                                 ]
                         ]
             parse input `shouldBe` expected

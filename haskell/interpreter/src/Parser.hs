@@ -1,6 +1,6 @@
 module Parser (parse) where
 
-import Ast (Block (..), Expression (..), Identifier (Identifier), Program (Program), Statement (..))
+import Ast (BinOp (..), Block (..), Expression (..), Identifier (Identifier), Program (Program), Statement (..))
 import Control.Arrow (first, second)
 import Data.Bifunctor (Bifunctor (bimap))
 import Data.Int (Int64)
@@ -11,7 +11,7 @@ type Errors = [String]
 
 data Predecence
     = Lowest
-    | Equals
+    | Equality
     | LessGreater
     | Sum
     | Product
@@ -23,8 +23,8 @@ data Predecence
 mapPredecence :: TokenType -> Predecence
 mapPredecence xs =
     case xs of
-        Eq -> Equals
-        NotEq -> Equals
+        Eq -> Equality
+        NotEq -> Equality
         Lt -> LessGreater
         Gt -> LessGreater
         Plus -> Sum
@@ -115,14 +115,14 @@ parseInfixExpression _ left [] = Right (left, [])
 parseInfixExpression pre left toks@(tok : xs)
     | pre >= mapPredecence tok = Right (left, toks)
     | otherwise = case tok of
-        Plus -> runner AddExpr
-        Minus -> runner MinExpr
-        Slash -> runner DivExpr
-        Asterisk -> runner MulExpr
-        Eq -> runner EqExpr
-        NotEq -> runner NeqExpr
-        Lt -> runner LeExpr
-        Gt -> runner GtExpr
+        Plus -> runner (InfixExpr Add)
+        Minus -> runner (InfixExpr Subtract)
+        Slash -> runner (InfixExpr Divide)
+        Asterisk -> runner (InfixExpr Multiply)
+        Eq -> runner (InfixExpr Equals)
+        NotEq -> runner (InfixExpr NotEquals)
+        Lt -> runner (InfixExpr Less)
+        Gt -> runner (InfixExpr Greater)
         LParen -> runner_raw =<< parseCallExpression left xs
         LBracket -> runner_raw =<< parseIndexExpression left xs
         Semicolon -> Right (left, toks)

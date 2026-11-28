@@ -1,4 +1,4 @@
-module Ast (Program (..), Statement (..), Expression (..), Display (..), Identifier (..), Block (..)) where
+module Ast (Program (..), Statement (..), Expression (..), Display (..), Identifier (..), Block (..), BinOp (..)) where
 
 import Data.Int (Int64)
 import Data.List (intercalate)
@@ -24,6 +24,27 @@ newtype Block = Block [Statement]
 instance Display Block where
     dprint (Block exprs) = concatMap dprint exprs
 
+data BinOp
+    = Add
+    | Subtract
+    | Multiply
+    | Divide
+    | Equals
+    | NotEquals
+    | Less
+    | Greater
+    deriving (Eq, Show)
+
+instance Display BinOp where
+    dprint Add = "+"
+    dprint Subtract = "-"
+    dprint Multiply = "*"
+    dprint Divide = "/"
+    dprint Equals = "=="
+    dprint NotEquals = "!="
+    dprint Less = "<"
+    dprint Greater = ">"
+
 data Statement
     = LetStatement Identifier Expression
     | ReturnStatement Expression
@@ -42,14 +63,7 @@ data Expression
     | StrExpr String
     | NegExpr Expression
     | NotExpr Expression
-    | AddExpr Expression Expression
-    | MinExpr Expression Expression
-    | MulExpr Expression Expression
-    | DivExpr Expression Expression
-    | NeqExpr Expression Expression
-    | EqExpr Expression Expression
-    | GtExpr Expression Expression
-    | LeExpr Expression Expression
+    | InfixExpr BinOp Expression Expression
     | IndExpr Expression Expression -- Object Index
     | ArrExpr [Expression] -- Elements
     | HashExpr [(Expression, Expression)] -- Elements
@@ -80,14 +94,7 @@ instance Display Expression where
     dprint (StrExpr lit) = lit
     dprint (NegExpr expr) = showHelperSingle "-" expr
     dprint (NotExpr expr) = showHelperSingle "!" expr
-    dprint (AddExpr l r) = showHelperTwo "+" l r
-    dprint (MinExpr l r) = showHelperTwo "-" l r
-    dprint (MulExpr l r) = showHelperTwo "*" l r
-    dprint (DivExpr l r) = showHelperTwo "/" l r
-    dprint (NeqExpr l r) = showHelperTwo "!=" l r
-    dprint (EqExpr l r) = showHelperTwo "==" l r
-    dprint (GtExpr l r) = showHelperTwo ">" l r
-    dprint (LeExpr l r) = showHelperTwo "<" l r
+    dprint (InfixExpr op l r) = showHelperTwo (dprint op) l r
     dprint (IndExpr obj ind) = "(" ++ dprint obj ++ "[" ++ dprint ind ++ "])"
     dprint (ArrExpr arr) = "[" ++ intercalate ", " (map dprint arr) ++ "]"
     dprint (HashExpr m) = "{" ++ intercalate ", " (map (\(l, r) -> dprint l ++ ": " ++ dprint r) m) ++ "}"

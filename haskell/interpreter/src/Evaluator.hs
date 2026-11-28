@@ -59,14 +59,7 @@ evalExpression env expr =
         Ast.StrExpr v -> pure $ Object.StrObj v
         Ast.NotExpr v -> evalOne env evalNegPrefix v
         Ast.NegExpr v -> evalOneM env evalMinusPrefix v
-        Ast.AddExpr l r -> evalAddExpr env l r
-        Ast.MinExpr l r -> evalTwoInt env Object.IntObj (-) "-" l r
-        Ast.MulExpr l r -> evalTwoInt env Object.IntObj (*) "*" l r
-        Ast.DivExpr l r -> evalTwoIntM env evalTwoDiv "/" l r
-        Ast.LeExpr l r -> evalTwoInt env Object.BoolObj (<) "<" l r
-        Ast.GtExpr l r -> evalTwoInt env Object.BoolObj (>) ">" l r
-        Ast.EqExpr l r -> evalEqExpr env l r
-        Ast.NeqExpr l r -> evalNeqExpr env l r
+        Ast.InfixExpr op l r -> evalTwoExpr (evalInfix op) env l r
         Ast.IfExpr cond cons alt -> evalIfExpr env cond cons alt
         Ast.FnExpr params blk -> pure $ Object.FnObj params blk env
         Ast.CallExpr fn args -> evalCallExpr fn args env
@@ -93,6 +86,17 @@ evalHashIndexExpr m key = case Object.toHashKey key of
     Left err -> failWith err
     Right hashableKey -> pure $ fromMaybe Object.Null $ m !? hashableKey
 
+evalInfix :: Ast.BinOp -> Object.Object -> Object.Object -> Result Object.Object
+evalInfix op ll rr = case (ll, rr) of
+    (Object.IntObj l, Object.IntObj r) -> process evalIntInfix l r
+    (Object.StrObj l, Object.StrObj r) -> process evalStrInfix l r
+    (Object.BoolObj l, Object.BoolObj r) -> process evalBoolInfix l r
+    _ -> unknownOps
+  where
+    unknownOps = checkOps ll rr (Ast.dprint op)
+
+    process f l r = maybe unknownOps pure =<< f op l r
+
 checkOps :: Object.Object -> Object.Object -> [Char] -> Result Object.Object
 checkOps l r s = failWith $ pref ++ ls ++ " " ++ s ++ " " ++ rs
   where
@@ -101,6 +105,47 @@ checkOps l r s = failWith $ pref ++ ls ++ " " ++ s ++ " " ++ rs
     pref
         | ls == rs = "unknown operator: "
         | otherwise = "type mismatch: "
+
+evalIntInfix :: Ast.BinOp -> Int64 -> Int64 -> Result (Maybe Object.Object)
+evalIntInfix op l r =
+    case op of
+        Ast.Add -> process (+)
+        Ast.Subtract -> process (-)
+        Ast.Multiply -> process (*)
+        Ast.Divide -> Just <$> evalTwoDiv l r
+        Ast.Equals -> process (==)
+        Ast.NotEquals -> process (/=)
+        Ast.Less -> process (<)
+        Ast.Greater -> process (>)
+  where
+    process f = pure $ Just $ Object.toObj $ f l r
+
+evalTwoDiv :: Int64 -> Int64 -> Result Object.Object
+evalTwoDiv l r
+    | r == 0 = failWith "division by zero"
+    | l == minBound && r == (-1) = failWith "arithmetic overflow"
+    | otherwise = pure $ Object.IntObj $ quot l r
+
+evalStrInfix :: Ast.BinOp -> String -> String -> Result (Maybe Object.Object)
+evalStrInfix op l r = case op of
+    Ast.Add -> process (++)
+    Ast.Equals -> process (==)
+    Ast.NotEquals -> process (/=)
+    Ast.Less -> process (<)
+    Ast.Greater -> process (>)
+    _ -> pure Nothing
+  where
+    process f = pure $ Just $ Object.toObj $ f l r
+
+evalBoolInfix :: Ast.BinOp -> Bool -> Bool -> Result (Maybe Object.Object)
+evalBoolInfix op l r = case op of
+    Ast.Equals -> process (==)
+    Ast.NotEquals -> process (/=)
+    Ast.Less -> process (<)
+    Ast.Greater -> process (>)
+    _ -> pure Nothing
+  where
+    process f = pure $ Just $ Object.toObj $ f l r
 
 evalTwoExpr ::
     (Object.Object -> Object.Object -> Result b) ->
@@ -122,65 +167,6 @@ evalOneM env fun val = fun =<< evalExpression env val
 
 evalOne :: Object.Env -> (Object.Object -> b) -> Ast.Expression -> Result b
 evalOne env fun val = evalOneM env (pure . fun) val
-
-evalTwoDiv :: Int64 -> Int64 -> Result Object.Object
-evalTwoDiv l r
-    | r == 0 = failWith "division by zero"
-    | l == minBound && r == (-1) = failWith "arithmetic overflow"
-    | otherwise = pure $ Object.IntObj $ quot l r
-
-evalTwoIntM ::
-    Object.Env ->
-    (Int64 -> Int64 -> Result Object.Object) ->
-    [Char] ->
-    Ast.Expression ->
-    Ast.Expression ->
-    Result Object.Object
-evalTwoIntM env fun sFun = evalTwoExpr fn env
-  where
-    fn l' r' =
-        case (l', r') of
-            (Object.IntObj l, Object.IntObj r) -> fun l r
-            (l, r) -> checkOps l r sFun
-
-evalTwoInt ::
-    Object.Env ->
-    (a -> Object.Object) ->
-    (Int64 -> Int64 -> a) ->
-    [Char] ->
-    Ast.Expression ->
-    Ast.Expression ->
-    Result Object.Object
-evalTwoInt env toObj fun = evalTwoIntM env (\l r -> pure $ toObj $ fun l r)
-
-evalEqExpr :: Object.Env -> Ast.Expression -> Ast.Expression -> Result Object.Object
-evalEqExpr = evalTwoExpr fn
-  where
-    fn l' r' =
-        case (l', r') of
-            (Object.BoolObj l, Object.BoolObj r) -> pure $ Object.BoolObj $ l == r
-            (Object.IntObj l, Object.IntObj r) -> pure $ Object.BoolObj $ l == r
-            (Object.StrObj l, Object.StrObj r) -> pure $ Object.BoolObj $ l == r
-            (l, r) -> checkOps l r "=="
-
-evalAddExpr :: Object.Env -> Ast.Expression -> Ast.Expression -> Result Object.Object
-evalAddExpr = evalTwoExpr fn
-  where
-    fn l' r' =
-        case (l', r') of
-            (Object.IntObj l, Object.IntObj r) -> pure $ Object.IntObj $ l + r
-            (Object.StrObj l, Object.StrObj r) -> pure $ Object.StrObj $ l ++ r
-            (l, r) -> checkOps l r "+"
-
-evalNeqExpr :: Object.Env -> Ast.Expression -> Ast.Expression -> Result Object.Object
-evalNeqExpr = evalTwoExpr fn
-  where
-    fn l' r' =
-        case (l', r') of
-            (Object.BoolObj l, Object.BoolObj r) -> pure $ Object.BoolObj $ l /= r
-            (Object.IntObj l, Object.IntObj r) -> pure $ Object.BoolObj $ l /= r
-            (Object.StrObj l, Object.StrObj r) -> pure $ Object.BoolObj $ l /= r
-            (l, r) -> checkOps l r "!="
 
 evalIdent :: Object.Env -> String -> Result Object.Object
 evalIdent env name = do
