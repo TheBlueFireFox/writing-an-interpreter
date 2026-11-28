@@ -114,7 +114,7 @@ map([1, 2, 3, 4], fn(x) { x * 2 });  // => [2, 4, 6, 8]
 ## Known limitations
 
 - Input is evaluated one line at a time; there is no multi-line continuation in the REPL yet.
-- `==` and `!=` are only supported for integers and booleans.
+- `==` and `!=` are only supported for integers, and strings booleans and strings.
 - Integer literals outside the 64-bit range currently wrap around instead of being rejected.
 
 ## Project layout

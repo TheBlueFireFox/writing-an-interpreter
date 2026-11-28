@@ -160,6 +160,7 @@ evalEqExpr = evalTwoExpr fn
         case (l', r') of
             (Object.BoolObj l, Object.BoolObj r) -> pure $ Object.BoolObj $ l == r
             (Object.IntObj l, Object.IntObj r) -> pure $ Object.BoolObj $ l == r
+            (Object.StrObj l, Object.StrObj r) -> pure $ Object.BoolObj $ l == r
             (l, r) -> checkOps l r "=="
 
 evalAddExpr :: Object.Env -> Ast.Expression -> Ast.Expression -> Result Object.Object
@@ -178,6 +179,7 @@ evalNeqExpr = evalTwoExpr fn
         case (l', r') of
             (Object.BoolObj l, Object.BoolObj r) -> pure $ Object.BoolObj $ l /= r
             (Object.IntObj l, Object.IntObj r) -> pure $ Object.BoolObj $ l /= r
+            (Object.StrObj l, Object.StrObj r) -> pure $ Object.BoolObj $ l /= r
             (l, r) -> checkOps l r "!="
 
 evalIdent :: Object.Env -> String -> Result Object.Object

@@ -6,7 +6,7 @@ cabal-version: 1.12
 
 name:           interpreter
 version:        0.1.0.0
-description:    Please see the README on GitHub at <https://github.com/TheBlueFireFox/writing-an-interpreter#readme>
+description:    Please see the README on GitHub at <https://github.com/TheBlueFireFox/writing-an-interpreter/tree/main/haskell/interpreter#readme>
 homepage:       https://github.com/TheBlueFireFox/writing-an-interpreter#readme
 bug-reports:    https://github.com/TheBlueFireFox/writing-an-interpreter/issues
 author:         TheBlueFireFox

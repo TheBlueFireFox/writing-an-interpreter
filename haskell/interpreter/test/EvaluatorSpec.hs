@@ -119,7 +119,7 @@ testBoolObj = do
                 (input, expected) = unzip rawInput
             t <- mapM testEval input
             t `shouldBe` map (Right . Object.BoolObj) expected
-        it "evaluation Integer" $ do
+        it "evaluation integer" $ do
             let rawInput =
                     [ ("1 < 2", True)
                     , ("1 > 2", False)
@@ -131,6 +131,17 @@ testBoolObj = do
                     , ("1 != 2", True)
                     ]
 
+                (input, expected) = unzip rawInput
+            t <- mapM testEval input
+            t `shouldBe` map (Right . Object.BoolObj) expected
+        it "evaluation string" $ do
+            let rawInput =
+                    [ ("\"a\" == \"a\"", True)
+                    , ("\"a\" != \"b\"", True)
+                    , ("\"a\" == \"b\"", False)
+                    , ("\"a\" == \"ab\"", False)
+                    , ("\"a\" != \"ab\"", True)
+                    ]
                 (input, expected) = unzip rawInput
             t <- mapM testEval input
             t `shouldBe` map (Right . Object.BoolObj) expected
@@ -265,6 +276,8 @@ testErrorHandling = do
                     , ("!(1 / 0)", "division by zero")
                     , ("-(1 / 0)", "division by zero")
                     , ("[len(1)]", "argument to \"len\" not supported, got INTEGER")
+                    , ("\"a\" == 1", "type mismatch: STRING == INTEGER")
+                    , ("\"a\" == false", "type mismatch: STRING == BOOLEAN")
                     ]
                 process = bimap testEval Left
                 (got, expected) = unzip . map process $ lst
