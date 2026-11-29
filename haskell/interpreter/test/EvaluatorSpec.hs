@@ -301,6 +301,8 @@ testErrorHandling = do
                     , ("1 + false", "type mismatch: INTEGER + BOOLEAN")
                     , ("true + false", "unknown operator: BOOLEAN + BOOLEAN")
                     , ("\"a\" - \"b\"", "unknown operator: STRING - STRING")
+                    , ("true < false", "unknown operator: BOOLEAN < BOOLEAN")
+                    , ("true > false", "unknown operator: BOOLEAN > BOOLEAN")
                     ]
                 process = bimap testEval Left
                 (got, expected) = unzip . map process $ lst
