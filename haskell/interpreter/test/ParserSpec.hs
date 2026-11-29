@@ -153,8 +153,8 @@ testPrefixExpression =
                 expected =
                     [ Right . Ast.Program $ [Ast.ExpressionStatement x]
                     | x <-
-                        [ Ast.NotExpr . Ast.IntegerExpr $ 5
-                        , Ast.NegExpr . Ast.IntegerExpr $ 5
+                        [ Ast.PrefixExpr Ast.Not . Ast.IntegerExpr $ 5
+                        , Ast.PrefixExpr Ast.Neg . Ast.IntegerExpr $ 5
                         ]
                     ]
                 gotten =
@@ -167,8 +167,8 @@ testPrefixExpression =
                 expected =
                     [ Right . Ast.Program $ [Ast.ExpressionStatement x]
                     | x <-
-                        [ Ast.NotExpr . Ast.IntegerExpr $ 5
-                        , Ast.NegExpr . Ast.IntegerExpr $ 5
+                        [ Ast.PrefixExpr Ast.Not . Ast.IntegerExpr $ 5
+                        , Ast.PrefixExpr Ast.Neg . Ast.IntegerExpr $ 5
                         ]
                     ]
                 gotten =
@@ -181,8 +181,8 @@ testPrefixExpression =
                 expected =
                     [ Right . Ast.Program $ [Ast.ExpressionStatement x]
                     | x <-
-                        [ Ast.NegExpr . Ast.IdentExpr . Ast.Identifier $ "foobar"
-                        , Ast.NotExpr . Ast.IdentExpr . Ast.Identifier $ "foobar"
+                        [ Ast.PrefixExpr Ast.Neg . Ast.IdentExpr . Ast.Identifier $ "foobar"
+                        , Ast.PrefixExpr Ast.Not . Ast.IdentExpr . Ast.Identifier $ "foobar"
                         ]
                     ]
                 gotten =

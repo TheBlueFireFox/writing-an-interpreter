@@ -1,6 +1,6 @@
 module Parser (parse) where
 
-import Ast (BinOp (..), Block (..), Expression (..), Identifier (Identifier), Program (Program), Statement (..))
+import Ast (BinOp (..), Block (..), Expression (..), Identifier (Identifier), Program (Program), Statement (..), UniOp (..))
 import Control.Arrow (first, second)
 import Data.Bifunctor (Bifunctor (bimap))
 import Data.Int (Int64)
@@ -167,10 +167,10 @@ parseStr :: String -> [TokenType] -> Either Errors (Expression, [TokenType])
 parseStr val xs = Right (StrExpr val, xs)
 
 parseNot :: [TokenType] -> Either Errors (Expression, [TokenType])
-parseNot xs = first NotExpr <$> parseExpression Prefix xs
+parseNot xs = first (PrefixExpr Not) <$> parseExpression Prefix xs
 
 parseNegative :: [TokenType] -> Either Errors (Expression, [TokenType])
-parseNegative xs = first NegExpr <$> parseExpression Prefix xs
+parseNegative xs = first (PrefixExpr Neg) <$> parseExpression Prefix xs
 
 parseInfix :: (Expression -> c) -> TokenType -> [TokenType] -> Either [String] (c, [TokenType])
 parseInfix _ _ [] = Left ["Missing tokens"]
