@@ -1,6 +1,6 @@
 module Parser (parse) where
 
-import Ast (BinOp (..), Block (..), Expression (..), Identifier (Identifier), Program (Program), Statement (..), UniOp (..))
+import Ast (BinaryOp (..), Block (..), Expression (..), Identifier (Identifier), Program (Program), Statement (..), UnaryOp (..))
 import Control.Arrow (first, second)
 import Data.Bifunctor (Bifunctor (bimap))
 import Data.Int (Int64)
