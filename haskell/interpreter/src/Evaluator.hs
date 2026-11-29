@@ -196,17 +196,12 @@ evalIdent env name = do
 evalIfExpr :: Object.Env -> Ast.Expression -> Ast.Block -> Maybe Ast.Block -> Result Object.Object
 evalIfExpr env cond cons alt = handleIf =<< evalExpression env cond
   where
-    handleIf c
-        | evalTruthy c = evalBlock env cons
+    handleIf (Object.BoolObj c)
+        | c = evalBlock env cons
         | otherwise = handleAlt alt
+    handleIf v = failWith $ "not a " ++ Object.typeObject (Object.BoolObj False) ++ ": " ++ Object.typeObject v
 
     handleAlt = maybe (pure Object.Null) (evalBlock env)
-
-evalTruthy :: Object.Object -> Bool
-evalTruthy o = case o of
-    Object.BoolObj b -> b
-    Object.Null -> False
-    _ -> True
 
 evalCallExpr :: Ast.Expression -> [Ast.Expression] -> Object.Env -> Result Object.Object
 evalCallExpr fn args env = do

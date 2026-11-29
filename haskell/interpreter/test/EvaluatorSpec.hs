@@ -196,7 +196,6 @@ testIfElse = do
             let lst =
                     [ ("if (true) { 10 }", Object.IntObj 10)
                     , ("if (false) { 10 }", Object.Null)
-                    , ("if (1) { 10 }", Object.IntObj 10)
                     , ("if (1 < 2) { 10 }", Object.IntObj 10)
                     , ("if (1 > 2) { 10 }", Object.Null)
                     , ("if (1 > 2) { 10 } else { 20 }", Object.IntObj 20)
@@ -206,6 +205,15 @@ testIfElse = do
                 (got, expected) = unzip . map process $ lst
             g <- sequence got
             g `shouldBe` map Right expected
+        it "not a bool" $ do
+            let lst =
+                    [ ("if (1) { 10 }", Left "not a BOOLEAN: INTEGER")
+                    , ("if (\"1\") { 10 }", Left "not a BOOLEAN: STRING")
+                    ]
+                process = first testEval
+                (got, expected) = unzip . map process $ lst
+            g <- sequence got
+            g `shouldBe` expected
 
 testArray :: SpecWith ()
 testArray = do

@@ -110,6 +110,7 @@ map([1, 2, 3, 4], fn(x) { x * 2 });  // => [2, 4, 6, 8]
   crashing the interpreter.
 - Calling a function with the wrong number of arguments is an error.
 - `len` counts characters (Unicode code points) rather than bytes.
+- Only booleans count as truthy.
 
 ## Known limitations
 
