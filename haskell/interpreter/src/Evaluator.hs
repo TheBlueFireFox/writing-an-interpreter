@@ -57,8 +57,7 @@ evalExpression env expr =
         Ast.IntegerExpr v -> pure $ Object.IntObj v
         Ast.BooleanExpr v -> pure $ Object.BoolObj v
         Ast.StrExpr v -> pure $ Object.StrObj v
-        Ast.NotExpr v -> evalOne env evalNegPrefix v
-        Ast.NegExpr v -> evalOneM env evalMinusPrefix v
+        Ast.PrefixExpr op e -> evalOneM env (evalPrefix op) e
         Ast.InfixExpr op l r -> evalTwoExpr (evalInfix op) env l r
         Ast.IfExpr cond cons alt -> evalIfExpr env cond cons alt
         Ast.FnExpr params blk -> pure $ Object.FnObj params blk env
@@ -86,6 +85,28 @@ evalHashIndexExpr m key = case Object.toHashKey key of
     Left err -> failWith err
     Right hashableKey -> pure $ fromMaybe Object.Null $ m !? hashableKey
 
+unknownOperator :: String
+unknownOperator = "unknown operator: "
+
+evalPrefix :: Ast.UniOp -> Object.Object -> Result Object.Object
+evalPrefix op obj = case obj of
+    Object.BoolObj b -> process evalBoolPrefix b
+    Object.IntObj i -> process evalIntPrefix i
+    _ -> unknownOps
+  where
+    unknownOps = failWith $ unknownOperator ++ (Ast.dprint op) ++ (Object.typeObject obj)
+    process f v = maybe unknownOps pure =<< f op v
+
+evalBoolPrefix :: (Applicative f) => Ast.UniOp -> Bool -> f (Maybe Object.Object)
+evalBoolPrefix op v = case op of
+    Ast.Not -> pure $ Just $ Object.BoolObj (not v)
+    _ -> pure $ Nothing
+
+evalIntPrefix :: (Applicative f) => Ast.UniOp -> Int64 -> f (Maybe Object.Object)
+evalIntPrefix op v = case op of
+    Ast.Neg -> pure $ Just $ Object.IntObj (negate v)
+    _ -> pure $ Nothing
+
 evalInfix :: Ast.BinOp -> Object.Object -> Object.Object -> Result Object.Object
 evalInfix op ll rr = case (ll, rr) of
     (Object.IntObj l, Object.IntObj r) -> process evalIntInfix l r
@@ -103,7 +124,7 @@ checkOps l r s = failWith $ pref ++ ls ++ " " ++ s ++ " " ++ rs
     ls = Object.typeObject l
     rs = Object.typeObject r
     pref
-        | ls == rs = "unknown operator: "
+        | ls == rs = unknownOperator
         | otherwise = "type mismatch: "
 
 evalIntInfix :: Ast.BinOp -> Int64 -> Int64 -> Result (Maybe Object.Object)
@@ -165,9 +186,6 @@ evalOneM ::
     Result b
 evalOneM env fun val = fun =<< evalExpression env val
 
-evalOne :: Object.Env -> (Object.Object -> b) -> Ast.Expression -> Result b
-evalOne env fun val = evalOneM env (pure . fun) val
-
 evalIdent :: Object.Env -> String -> Result Object.Object
 evalIdent env name = do
     res <- liftIO (Env.getEnv env name)
@@ -189,17 +207,6 @@ evalTruthy o = case o of
     Object.BoolObj b -> b
     Object.Null -> False
     _ -> True
-
-evalNegPrefix :: Object.Object -> Object.Object
-evalNegPrefix v = case v of
-    Object.BoolObj b -> Object.BoolObj (not b)
-    Object.Null -> Object.BoolObj True
-    _ -> Object.BoolObj False
-
-evalMinusPrefix :: Object.Object -> Result Object.Object
-evalMinusPrefix obj = case obj of
-    (Object.IntObj v) -> pure $ Object.IntObj (negate v)
-    c -> failWith $ "unknown operator: -" ++ Object.typeObject c
 
 evalCallExpr :: Ast.Expression -> [Ast.Expression] -> Object.Env -> Result Object.Object
 evalCallExpr fn args env = do

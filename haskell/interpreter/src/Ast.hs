@@ -1,4 +1,4 @@
-module Ast (Program (..), Statement (..), Expression (..), Display (..), Identifier (..), Block (..), BinOp (..)) where
+module Ast (Program (..), Statement (..), Expression (..), Display (..), Identifier (..), Block (..), BinOp (..), UniOp (..)) where
 
 import Data.Int (Int64)
 import Data.List (intercalate)
@@ -23,6 +23,15 @@ newtype Block = Block [Statement]
 
 instance Display Block where
     dprint (Block exprs) = concatMap dprint exprs
+
+data UniOp
+    = Not
+    | Neg
+    deriving (Eq, Show)
+
+instance Display UniOp where
+    dprint Not = "!"
+    dprint Neg = "-"
 
 data BinOp
     = Add
@@ -61,9 +70,8 @@ data Expression
     | IntegerExpr Int64
     | BooleanExpr Bool
     | StrExpr String
-    | NegExpr Expression
-    | NotExpr Expression
     | InfixExpr BinOp Expression Expression
+    | PrefixExpr UniOp Expression
     | IndExpr Expression Expression -- Object Index
     | ArrExpr [Expression] -- Elements
     | HashExpr [(Expression, Expression)] -- Elements
@@ -92,8 +100,7 @@ instance Display Expression where
     dprint (BooleanExpr True) = "true"
     dprint (BooleanExpr False) = "false"
     dprint (StrExpr lit) = lit
-    dprint (NegExpr expr) = showHelperSingle "-" expr
-    dprint (NotExpr expr) = showHelperSingle "!" expr
+    dprint (PrefixExpr op expr) = showHelperSingle (dprint op) expr
     dprint (InfixExpr op l r) = showHelperTwo (dprint op) l r
     dprint (IndExpr obj ind) = "(" ++ dprint obj ++ "[" ++ dprint ind ++ "])"
     dprint (ArrExpr arr) = "[" ++ intercalate ", " (map dprint arr) ++ "]"

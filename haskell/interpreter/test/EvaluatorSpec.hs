@@ -168,16 +168,23 @@ testStrObj =
 testBangObj :: SpecWith ()
 testBangObj = do
     describe "TestBangObj" $ do
-        it "bang all" $ do
+        it "bang bools" $ do
             let lst =
                     [ ("!true", False)
                     , ("!false", True)
-                    , ("!5", False)
                     , ("!!true", True)
                     , ("!!false", False)
-                    , ("!!5", True)
                     ]
                 process = bimap testEval (Right . Object.BoolObj)
+                (got, expected) = unzip . map process $ lst
+            g <- sequence got
+            g `shouldBe` expected
+        it "bang everything" $ do
+            let lst =
+                    [ ("!5", "unknown operator: !INTEGER")
+                    , ("!!5", "unknown operator: !INTEGER")
+                    ]
+                process = bimap testEval Left
                 (got, expected) = unzip . map process $ lst
             g <- sequence got
             g `shouldBe` expected
