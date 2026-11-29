@@ -1,4 +1,4 @@
-module Ast (Program (..), Statement (..), Expression (..), Display (..), Identifier (..), Block (..), BinOp (..), UniOp (..)) where
+module Ast (Program (..), Statement (..), Expression (..), Display (..), Identifier (..), Block (..), BinaryOp (..), UnaryOp (..)) where
 
 import Data.Int (Int64)
 import Data.List (intercalate)
@@ -24,16 +24,16 @@ newtype Block = Block [Statement]
 instance Display Block where
     dprint (Block exprs) = concatMap dprint exprs
 
-data UniOp
+data UnaryOp
     = Not
     | Neg
     deriving (Eq, Show)
 
-instance Display UniOp where
+instance Display UnaryOp where
     dprint Not = "!"
     dprint Neg = "-"
 
-data BinOp
+data BinaryOp
     = Add
     | Subtract
     | Multiply
@@ -44,7 +44,7 @@ data BinOp
     | Greater
     deriving (Eq, Show)
 
-instance Display BinOp where
+instance Display BinaryOp where
     dprint Add = "+"
     dprint Subtract = "-"
     dprint Multiply = "*"
@@ -70,8 +70,8 @@ data Expression
     | IntegerExpr Int64
     | BooleanExpr Bool
     | StrExpr String
-    | InfixExpr BinOp Expression Expression
-    | PrefixExpr UniOp Expression
+    | InfixExpr BinaryOp Expression Expression
+    | PrefixExpr UnaryOp Expression
     | IndExpr Expression Expression -- Object Index
     | ArrExpr [Expression] -- Elements
     | HashExpr [(Expression, Expression)] -- Elements

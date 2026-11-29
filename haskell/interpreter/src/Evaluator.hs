@@ -57,8 +57,8 @@ evalExpression env expr =
         Ast.IntegerExpr v -> pure $ Object.IntObj v
         Ast.BooleanExpr v -> pure $ Object.BoolObj v
         Ast.StrExpr v -> pure $ Object.StrObj v
-        Ast.PrefixExpr op e -> evalOneM env (evalPrefix op) e
-        Ast.InfixExpr op l r -> evalTwoExpr (evalInfix op) env l r
+        Ast.PrefixExpr op e -> evalOne env (evalPrefix op) e
+        Ast.InfixExpr op l r -> evalTwoExpr env (evalInfix op) l r
         Ast.IfExpr cond cons alt -> evalIfExpr env cond cons alt
         Ast.FnExpr params blk -> pure $ Object.FnObj params blk env
         Ast.CallExpr fn args -> evalCallExpr fn args env
@@ -67,7 +67,7 @@ evalExpression env expr =
         Ast.HashExpr m -> evalHashExpr env m
 
 evalIndexExpr :: Object.Env -> Ast.Expression -> Ast.Expression -> Result Object.Object
-evalIndexExpr = evalTwoExpr fn
+evalIndexExpr env = evalTwoExpr env fn
   where
     fn l' r' =
         case (l', r') of
@@ -85,29 +85,29 @@ evalHashIndexExpr m key = case Object.toHashKey key of
     Left err -> failWith err
     Right hashableKey -> pure $ fromMaybe Object.Null $ m !? hashableKey
 
-unknownOperator :: String
-unknownOperator = "unknown operator: "
+unknownOperatorPrefix :: String
+unknownOperatorPrefix = "unknown operator: "
 
-evalPrefix :: Ast.UniOp -> Object.Object -> Result Object.Object
+evalPrefix :: Ast.UnaryOp -> Object.Object -> Result Object.Object
 evalPrefix op obj = case obj of
     Object.BoolObj b -> process evalBoolPrefix b
     Object.IntObj i -> process evalIntPrefix i
     _ -> unknownOps
   where
-    unknownOps = failWith $ unknownOperator ++ (Ast.dprint op) ++ (Object.typeObject obj)
+    unknownOps = failWith $ unknownOperatorPrefix ++ Ast.dprint op ++ Object.typeObject obj
     process f v = maybe unknownOps pure =<< f op v
 
-evalBoolPrefix :: (Applicative f) => Ast.UniOp -> Bool -> f (Maybe Object.Object)
+evalBoolPrefix :: (Applicative f) => Ast.UnaryOp -> Bool -> f (Maybe Object.Object)
 evalBoolPrefix op v = case op of
     Ast.Not -> pure $ Just $ Object.BoolObj (not v)
     _ -> pure $ Nothing
 
-evalIntPrefix :: (Applicative f) => Ast.UniOp -> Int64 -> f (Maybe Object.Object)
+evalIntPrefix :: (Applicative f) => Ast.UnaryOp -> Int64 -> f (Maybe Object.Object)
 evalIntPrefix op v = case op of
     Ast.Neg -> pure $ Just $ Object.IntObj (negate v)
     _ -> pure $ Nothing
 
-evalInfix :: Ast.BinOp -> Object.Object -> Object.Object -> Result Object.Object
+evalInfix :: Ast.BinaryOp -> Object.Object -> Object.Object -> Result Object.Object
 evalInfix op ll rr = case (ll, rr) of
     (Object.IntObj l, Object.IntObj r) -> process evalIntInfix l r
     (Object.StrObj l, Object.StrObj r) -> process evalStrInfix l r
@@ -124,10 +124,10 @@ checkOps l r s = failWith $ pref ++ ls ++ " " ++ s ++ " " ++ rs
     ls = Object.typeObject l
     rs = Object.typeObject r
     pref
-        | ls == rs = unknownOperator
+        | ls == rs = unknownOperatorPrefix
         | otherwise = "type mismatch: "
 
-evalIntInfix :: Ast.BinOp -> Int64 -> Int64 -> Result (Maybe Object.Object)
+evalIntInfix :: Ast.BinaryOp -> Int64 -> Int64 -> Result (Maybe Object.Object)
 evalIntInfix op l r =
     case op of
         Ast.Add -> process (+)
@@ -147,7 +147,7 @@ evalTwoDiv l r
     | l == minBound && r == (-1) = failWith "arithmetic overflow"
     | otherwise = pure $ Object.IntObj $ quot l r
 
-evalStrInfix :: Ast.BinOp -> String -> String -> Result (Maybe Object.Object)
+evalStrInfix :: Ast.BinaryOp -> String -> String -> Result (Maybe Object.Object)
 evalStrInfix op l r = case op of
     Ast.Add -> process (++)
     Ast.Equals -> process (==)
@@ -158,33 +158,31 @@ evalStrInfix op l r = case op of
   where
     process f = pure $ Just $ Object.toObj $ f l r
 
-evalBoolInfix :: Ast.BinOp -> Bool -> Bool -> Result (Maybe Object.Object)
+evalBoolInfix :: Ast.BinaryOp -> Bool -> Bool -> Result (Maybe Object.Object)
 evalBoolInfix op l r = case op of
     Ast.Equals -> process (==)
     Ast.NotEquals -> process (/=)
-    Ast.Less -> process (<)
-    Ast.Greater -> process (>)
     _ -> pure Nothing
   where
     process f = pure $ Just $ Object.toObj $ f l r
 
 evalTwoExpr ::
-    (Object.Object -> Object.Object -> Result b) ->
     Object.Env ->
+    (Object.Object -> Object.Object -> Result b) ->
     Ast.Expression ->
     Ast.Expression ->
     Result b
-evalTwoExpr fn env left right = do
+evalTwoExpr env fn left right = do
     l' <- evalExpression env left
     r' <- evalExpression env right
     fn l' r'
 
-evalOneM ::
+evalOne ::
     Object.Env ->
     (Object.Object -> Result b) ->
     Ast.Expression ->
     Result b
-evalOneM env fun val = fun =<< evalExpression env val
+evalOne env fun val = fun =<< evalExpression env val
 
 evalIdent :: Object.Env -> String -> Result Object.Object
 evalIdent env name = do

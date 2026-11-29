@@ -1,6 +1,6 @@
 module EvaluatorSpec (spec) where
 
-import Ast (BinOp (..), Block (..), Expression (..), Identifier (..), Program, Statement (..))
+import Ast (BinaryOp (..), Block (..), Expression (..), Identifier (..), Program, Statement (..))
 import Builtin (globalEnvironment)
 import Data.Bifunctor (Bifunctor (bimap), first)
 import Data.HashMap.Strict (fromList)
